@@ -14,7 +14,9 @@ composer require initphp/dotenv:^3.0
 
 ### 1. PHP 8.0+ is now required
 
-The minimum PHP version went from **5.6** to **8.0**. If you are on an older
+The minimum PHP version went from **5.6** to **8.0** in 3.0 (version
+4.0.0 raises it to **8.2**; see the
+[changelog](https://github.com/InitPHP/DotENV/blob/main/CHANGELOG.md)). If you are on an older
 PHP, stay on the `2.0.x` line:
 
 ```json
@@ -94,7 +96,7 @@ You don't have to use these, but they're available:
 
 ## Upgrade checklist
 
-- [ ] Project runs on PHP 8.0+ (or pin `^2.0`).
+- [ ] Project runs on PHP 8.2+ (or pin `^2.0`).
 - [ ] Audit reads of numeric-looking values that are really identifiers
       (ZIP codes, phone numbers, ordering ids) — they are strings now.
 - [ ] Remove any workarounds for the parsing bugs listed above.

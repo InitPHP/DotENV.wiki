@@ -1,11 +1,12 @@
 # API Reference
 
 The package exposes one worker class (`Repository`), a static facade over a
-shared instance of it (`DotENV`), one global helper (`env()`), and one
-exception type (`DotENVException`).
+shared instance of it (`DotENV`), two global helpers (`env()` and
+`env_drift()`), a drift report value object (`DriftReport`), and an exception
+type (`DotENVException`) with one subclass (`DriftException`).
 
-All classes live in the `InitPHP\DotENV` namespace (the exception in
-`InitPHP\DotENV\Exceptions`).
+All classes live in the `InitPHP\DotENV` namespace (the report in
+`InitPHP\DotENV\Drift`, the exceptions in `InitPHP\DotENV\Exceptions`).
 
 ---
 
@@ -81,13 +82,42 @@ $env->create('/app');
 $env->flush();          // unload; the real environment is unchanged
 ```
 
+### `drift()`
+
+```php
+public function drift(string|array $reference, array $options = []): DriftReport
+```
+
+Compares the loaded environment against a reference and returns a
+[`DriftReport`](#driftreport). Read-only: nothing is defined or changed.
+
+- **`$reference`** — a path to a reference file (typically `.env.example`; a
+  directory resolves to the `.env`/`.env.php` inside it), a list of required key
+  names, or an associative array whose keys are the required names.
+- **`$options`** — `['extra' => true]` also reports loaded keys that are not in
+  the reference; `['empty' => true]` also reports required keys that resolve to
+  a blank value. Both are off by default.
+
+Throws [`DotENVException`](#dotenvexception) only when a reference *file path*
+cannot be found, read or parsed. See [Environment Drift](Environment-Drift).
+
+### `assertNoDrift()`
+
+```php
+public function assertNoDrift(string|array $reference, array $options = []): void
+```
+
+Same comparison as `drift()`, but throws a
+[`DriftException`](#driftexception) when any drift is found and returns
+silently otherwise.
+
 ---
 
 ## The `DotENV` facade
 
 `InitPHP\DotENV\DotENV` — a static facade that forwards `create()`, `get()`,
-`env()` and `flush()` to a single shared `Repository`, plus two lifecycle
-helpers.
+`env()`, `flush()`, `drift()` and `assertNoDrift()` to a single shared
+`Repository`, plus two lifecycle helpers.
 
 ```php
 use InitPHP\DotENV\DotENV;
@@ -98,8 +128,8 @@ DotENV::env('APP_ENV');
 DotENV::flush();
 ```
 
-The forwarded calls (`create`, `get`, `env`, `flush`) have the same signatures
-as on `Repository`.
+The forwarded calls (`create`, `get`, `env`, `flush`, `drift`, `assertNoDrift`)
+have the same signatures as on `Repository`.
 
 ### `instance()`
 
@@ -148,16 +178,48 @@ it won't clash with a framework that ships its own.
 $appEnv = env('APP_ENV', 'production');
 ```
 
+## The `env_drift()` helper
+
+```php
+function env_drift(string|array $reference, array $options = []): DriftReport
+```
+
+Equivalent to `DotENV::drift($reference, $options)`. Like `env()`, it is only
+defined if no function of that name exists yet.
+
+```php
+$report = env_drift('/home/www/.env.example', ['extra' => true]);
+```
+
+---
+
+## `DriftReport`
+
+`InitPHP\DotENV\Drift\DriftReport` — the result of a drift check, with three
+buckets: **missing**, **extra** and **empty**.
+
+| Method | Returns |
+| --- | --- |
+| `getMissing()` | `list<string>` — reference keys absent from the environment |
+| `getExtra()` | `list<string>` — loaded keys not in the reference (opt-in) |
+| `getEmpty()` | `list<string>` — required keys with a blank value (opt-in) |
+| `hasDrift()` | `bool` — any drift at all |
+| `isEmpty()` | `bool` — inverse of `hasDrift()` |
+| `count()` | `int` — total drifted keys across every bucket |
+| `toArray()` | `array` with the keys `missing`, `extra`, `empty` |
+| `(string) $report` | human-readable summary |
+
 ---
 
 ## `DotENVException`
 
-`InitPHP\DotENV\Exceptions\DotENVException` — the single exception type. It
+`InitPHP\DotENV\Exceptions\DotENVException` — the base exception type. It
 extends `\InvalidArgumentException`:
 
 ```
 \InvalidArgumentException
  └── InitPHP\DotENV\Exceptions\DotENVException
+      └── InitPHP\DotENV\Exceptions\DriftException
 ```
 
 So both of these catch it:
@@ -175,6 +237,12 @@ try {
 ```
 
 See [Error Handling](Error-Handling) for when it is thrown.
+
+## `DriftException`
+
+`InitPHP\DotENV\Exceptions\DriftException` extends `DotENVException`. Thrown by
+[`assertNoDrift()`](#assertnodrift); `getReport()` returns the `DriftReport`
+that triggered it. See [Error Handling](Error-Handling#driftexception).
 
 ---
 
@@ -199,8 +267,13 @@ It is **deprecated**. Use `Repository` in new code. See
 | `Repository::get($name, $default = null)` | method | `mixed` |
 | `Repository::env($name, $default = null)` | method | `mixed` |
 | `Repository::flush()` | method | `void` |
-| `DotENV::create / get / env / flush` | static (forwarded) | as above |
+| `Repository::drift($reference, $options = [])` | method | `DriftReport` |
+| `Repository::assertNoDrift($reference, $options = [])` | method | `void` |
+| `DotENV::create / get / env / flush / drift / assertNoDrift` | static (forwarded) | as above |
 | `DotENV::instance()` | static | `Repository` |
 | `DotENV::reset()` | static | `void` |
 | `env($name, $default = null)` | function | `mixed` |
+| `env_drift($reference, $options = [])` | function | `DriftReport` |
+| `DriftReport` | class | drift result |
 | `DotENVException` | class | extends `\InvalidArgumentException` |
+| `DriftException` | class | extends `DotENVException` |

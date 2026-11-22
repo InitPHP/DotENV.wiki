@@ -13,6 +13,7 @@
 **Core Concepts**
 - [Loading & Precedence](Loading-and-Precedence)
 - [Error Handling](Error-Handling)
+- [Environment Drift](Environment-Drift)
 - [API Reference](API-Reference)
 
 **Practical Guides**

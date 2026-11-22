@@ -1,7 +1,8 @@
 # Error Handling
 
-The package throws a single exception type and gives you a switch to silence
-it. Reading a value never throws for a missing key — it returns the default.
+The package throws one exception type — plus a subclass for
+[drift checks](Environment-Drift) — and gives you a switch to silence
+load failures. Reading a value never throws for a missing key — it returns the default.
 
 ## The exception
 
@@ -12,6 +13,7 @@ blocks keep working.
 ```
 \InvalidArgumentException
  └── InitPHP\DotENV\Exceptions\DotENVException
+      └── InitPHP\DotENV\Exceptions\DriftException
 ```
 
 ## When `create()` throws
@@ -92,10 +94,31 @@ function bootstrapEnv(string $root): void
 }
 ```
 
+## `DriftException`
+
+`InitPHP\DotENV\Exceptions\DriftException` extends `DotENVException`. It is
+thrown only by [`assertNoDrift()`](Environment-Drift#strict-mode-assertnodrift)
+when the loaded environment differs from its reference, and carries the
+`DriftReport` that triggered it:
+
+```php
+try {
+    DotENV::assertNoDrift(__DIR__ . '/.env.example');
+} catch (DriftException $e) {
+    $missing = $e->getReport()->getMissing();
+}
+```
+
+Because it is a `DotENVException`, an existing `catch (DotENVException $e)`
+block also catches it. `drift()` and `assertNoDrift()` can also throw a plain
+`DotENVException` when a reference *file path* cannot be found, read or parsed;
+an array reference never throws.
+
 ## Validating required keys yourself
 
-The library does not enforce that specific keys exist — that's app policy.
-A tiny guard:
+For a reusable check against a `.env.example` or a key list, use
+[environment drift detection](Environment-Drift). For a one-off guard in
+your own code:
 
 ```php
 function requireEnv(string ...$names): void

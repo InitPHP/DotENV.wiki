@@ -8,11 +8,11 @@ runtime dependencies** and needs **no PHP extensions** beyond the core.
 
 | Requirement | Notes |
 | --- | --- |
-| **PHP `>= 8.0`** | The code uses `declare(strict_types=1)`, `mixed`, union return types and `str_contains()`. |
+| **PHP `>= 8.2`** | The code uses `declare(strict_types=1)`, `mixed`, union types and `str_contains()`. |
 | Composer | For installation and autoloading. |
 
 > Still on PHP 5.6–7.x? Use the `2.0.x` line (`composer require initphp/dotenv:^2.0`).
-> The 3.x series requires PHP 8.0+. See [Migration from 2.x](Migration-from-2.x).
+> The 3.x series requires PHP 8.0+ and 4.0.0 requires PHP 8.2+. See [Migration from 2.x](Migration-from-2.x).
 
 ## Install
 
@@ -21,7 +21,7 @@ composer require initphp/dotenv
 ```
 
 That's it. Composer registers the PSR-4 namespace `InitPHP\DotENV\` **and**
-the global [`env()`](API-Reference#the-env-helper) helper (via the package's
+the global [`env()`](API-Reference#the-env-helper) and `env_drift()` helpers (via the package's
 `files` autoloader), so both are available as soon as you require
 `vendor/autoload.php`.
 
@@ -108,9 +108,12 @@ vendor/
         │   ├── DotENV.php          # static facade
         │   ├── Repository.php      # the worker
         │   ├── Lib.php             # deprecated BC alias of Repository
-        │   ├── helpers.php         # global env() function
+        │   ├── helpers.php         # global env() and env_drift() functions
+        │   ├── Drift/
+        │   │   └── DriftReport.php
         │   └── Exceptions/
-        │       └── DotENVException.php
+        │       ├── DotENVException.php
+        │       └── DriftException.php
         ├── composer.json
         └── LICENSE
 ```
@@ -131,7 +134,7 @@ composer cs-fix         # PHP-CS-Fixer, fixes in place
 composer ci             # cs-check + stan + test, in sequence
 ```
 
-All of these run on CI for every push and pull request across PHP 8.0–8.4.
+All of these run on CI for every push and pull request across PHP 8.2–8.5.
 
 ## Next steps
 
